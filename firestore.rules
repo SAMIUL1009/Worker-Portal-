@@ -1,0 +1,340 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isPortalOwner(portalId) {
+      return isSignedIn() && request.auth.uid == portalId;
+    }
+
+    function isPortalWorker(portalId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/portals/$(portalId)/workerMembers/$(request.auth.uid));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNonNegNumber(val) {
+      return (val is int || val is float) && val >= 0;
+    }
+
+    function isValidPortalCodeIndex(data) {
+      return data.portalId is string && isValidId(data.portalId) &&
+             data.ownerUid is string && data.ownerUid == request.auth.uid &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPortalProfile(data) {
+      return data.ownerUid is string && data.ownerUid == request.auth.uid &&
+             data.portalCode is string && isValidId(data.portalCode) && data.portalCode.size() >= 4 && data.portalCode.size() <= 20 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.active is bool &&
+             data.adminPasswordHash is string && data.adminPasswordHash.size() == 64 &&
+             data.contractorName is string && data.contractorName.size() <= 120 &&
+             data.contractorAddress is string && data.contractorAddress.size() <= 200 &&
+             data.principalEmployer is string && data.principalEmployer.size() <= 150 &&
+             data.siteOffice is string && data.siteOffice.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorker(data) {
+      return data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 40 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.passwordHash is string && data.passwordHash.size() == 64 &&
+             isNonNegNumber(data.dailyRate) &&
+             isNonNegNumber(data.otRate) &&
+             isNonNegNumber(data.otherAllow) &&
+             data.nature is string && data.nature.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAttendance(data) {
+      return data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 40 &&
+             data.month is string && data.month.size() == 7 && data.month.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.status in ['P', 'A', 'H', 'WO', 'PH', 'HOL', 'WOP', 'EL'] &&
+             data.inTime is string && data.inTime.size() <= 12 &&
+             data.outTime is string && data.outTime.size() <= 12 &&
+             isNonNegNumber(data.otHours) && data.otHours <= 24 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidElRecord(data) {
+      return data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 40 &&
+             data.month is string && data.month.size() == 7 && data.month.matches('^[0-9]{4}-[0-9]{2}$') &&
+             isNonNegNumber(data.elDays) && data.elDays <= 31 &&
+             isNonNegNumber(data.elRate) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSlipEdit(data) {
+      return data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 40 &&
+             data.month is string && data.month.size() == 7 && data.month.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.nature is string && data.nature.size() <= 200 &&
+             isNonNegNumber(data.advance) &&
+             isNonNegNumber(data.profTax) &&
+             isNonNegNumber(data.pf) &&
+             isNonNegNumber(data.esic) &&
+             isNonNegNumber(data.canteen) &&
+             isNonNegNumber(data.lwf) &&
+             data.contractorName is string && data.contractorName.size() <= 120 &&
+             data.contractorAddress is string && data.contractorAddress.size() <= 200 &&
+             data.principalEmployer is string && data.principalEmployer.size() <= 150 &&
+             data.siteOffice is string && data.siteOffice.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAllowanceRule(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.ruleType in ['fixed', 'percent'] &&
+             isNonNegNumber(data.value) &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAllowanceOverride(data) {
+      return data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 40 &&
+             data.ruleId is string && data.ruleId.size() >= 1 && data.ruleId.size() <= 64 &&
+             data.enabled is bool &&
+             isNonNegNumber(data.customValue) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkerClaim(data) {
+      return data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 40 &&
+             data.workerDocId is string && isValidId(data.workerDocId) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkerMember(data) {
+      return data.memberUid is string && data.memberUid == request.auth.uid &&
+             data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 40 &&
+             data.workerDocId is string && isValidId(data.workerDocId) &&
+             data.claimToken is string && data.claimToken.size() == 64 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkerView(data) {
+      return data.workerId is string && data.workerId.size() >= 1 && data.workerId.size() <= 40 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.passwordHash is string && data.passwordHash.size() == 64 &&
+             isNonNegNumber(data.dailyRate) &&
+             isNonNegNumber(data.otRate) &&
+             isNonNegNumber(data.otherAllow) &&
+             data.nature is string && data.nature.size() <= 200 &&
+             data.contractorName is string && data.contractorName.size() <= 120 &&
+             data.contractorAddress is string && data.contractorAddress.size() <= 200 &&
+             data.principalEmployer is string && data.principalEmployer.size() <= 150 &&
+             data.siteOffice is string && data.siteOffice.size() <= 120 &&
+             data.attendanceItems is list && data.attendanceItems.size() <= 400 && (data.attendanceItems.size() == 0 || data.attendanceItems[0] is map) &&
+             data.elItems is list && data.elItems.size() <= 60 && (data.elItems.size() == 0 || data.elItems[0] is map) &&
+             data.slipEditItems is list && data.slipEditItems.size() <= 60 && (data.slipEditItems.size() == 0 || data.slipEditItems[0] is map) &&
+             data.allowanceRuleItems is list && data.allowanceRuleItems.size() <= 50 && (data.allowanceRuleItems.size() == 0 || data.allowanceRuleItems[0] is map) &&
+             data.allowanceOverrideItems is list && data.allowanceOverrideItems.size() <= 50 && (data.allowanceOverrideItems.size() == 0 || data.allowanceOverrideItems[0] is map) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /portalCodes/{portalCode} {
+      allow get: if isSignedIn() && isValidId(portalCode);
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(portalCode) &&
+                       incoming().keys().hasAll(['portalId', 'ownerUid', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['portalId', 'ownerUid', 'createdAt', 'updatedAt']) &&
+                       isValidPortalCodeIndex(incoming());
+      allow update: if isSignedIn() && isValidId(portalCode) &&
+                       existing().ownerUid == request.auth.uid &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPortalCodeIndex(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['portalId', 'updatedAt']);
+      allow delete: if isSignedIn() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /portals/{portalId} {
+      allow get: if isValidId(portalId) && (isPortalOwner(portalId) || isPortalWorker(portalId));
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isPortalOwner(portalId) && isValidId(portalId) &&
+                       incoming().keys().hasAll(['ownerUid', 'portalCode', 'displayName', 'active', 'adminPasswordHash', 'contractorName', 'contractorAddress', 'principalEmployer', 'siteOffice', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'portalCode', 'displayName', 'email', 'active', 'adminPasswordHash', 'contractorName', 'contractorAddress', 'principalEmployer', 'siteOffice', 'createdAt', 'updatedAt']) &&
+                       isValidPortalProfile(incoming());
+      allow update: if isPortalOwner(portalId) && isValidId(portalId) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPortalProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['portalCode', 'displayName', 'email', 'active', 'adminPasswordHash', 'contractorName', 'contractorAddress', 'principalEmployer', 'siteOffice', 'updatedAt']);
+      allow delete: if isPortalOwner(portalId) && isValidId(portalId);
+
+      match /workers/{workerDocId} {
+        allow get: if isPortalOwner(portalId) && isValidId(workerDocId);
+        allow list: if isPortalOwner(portalId);
+        allow create: if isPortalOwner(portalId) && isValidId(workerDocId) &&
+                         incoming().keys().hasAll(['workerId', 'name', 'passwordHash', 'dailyRate', 'otRate', 'otherAllow', 'nature', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workerId', 'name', 'passwordHash', 'dailyRate', 'otRate', 'otherAllow', 'nature', 'createdAt', 'updatedAt']) &&
+                         isValidWorker(incoming());
+        allow update: if isPortalOwner(portalId) && isValidId(workerDocId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWorker(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['workerId', 'name', 'passwordHash', 'dailyRate', 'otRate', 'otherAllow', 'nature', 'updatedAt']);
+        allow delete: if isPortalOwner(portalId) && isValidId(workerDocId);
+      }
+
+      match /attendance/{entryId} {
+        allow get: if isPortalOwner(portalId) && isValidId(entryId);
+        allow list: if isPortalOwner(portalId);
+        allow create: if isPortalOwner(portalId) && isValidId(entryId) &&
+                         incoming().keys().hasAll(['workerId', 'month', 'date', 'status', 'inTime', 'outTime', 'otHours', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workerId', 'month', 'date', 'status', 'inTime', 'outTime', 'otHours', 'createdAt', 'updatedAt']) &&
+                         isValidAttendance(incoming());
+        allow update: if isPortalOwner(portalId) && isValidId(entryId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAttendance(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['workerId', 'month', 'date', 'status', 'inTime', 'outTime', 'otHours', 'updatedAt']);
+        allow delete: if isPortalOwner(portalId) && isValidId(entryId);
+      }
+
+      match /elRecords/{elKey} {
+        allow get: if isPortalOwner(portalId) && isValidId(elKey);
+        allow list: if isPortalOwner(portalId);
+        allow create: if isPortalOwner(portalId) && isValidId(elKey) &&
+                         incoming().keys().hasAll(['workerId', 'month', 'elDays', 'elRate', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workerId', 'month', 'elDays', 'elRate', 'createdAt', 'updatedAt']) &&
+                         isValidElRecord(incoming());
+        allow update: if isPortalOwner(portalId) && isValidId(elKey) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidElRecord(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['elDays', 'elRate', 'updatedAt']);
+        allow delete: if isPortalOwner(portalId) && isValidId(elKey);
+      }
+
+      match /slipEdits/{slipKey} {
+        allow get: if isPortalOwner(portalId) && isValidId(slipKey);
+        allow list: if isPortalOwner(portalId);
+        allow create: if isPortalOwner(portalId) && isValidId(slipKey) &&
+                         incoming().keys().hasAll(['workerId', 'month', 'nature', 'advance', 'profTax', 'pf', 'esic', 'canteen', 'lwf', 'contractorName', 'contractorAddress', 'principalEmployer', 'siteOffice', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workerId', 'month', 'nature', 'advance', 'profTax', 'pf', 'esic', 'canteen', 'lwf', 'contractorName', 'contractorAddress', 'principalEmployer', 'siteOffice', 'createdAt', 'updatedAt']) &&
+                         isValidSlipEdit(incoming());
+        allow update: if isPortalOwner(portalId) && isValidId(slipKey) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSlipEdit(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['nature', 'advance', 'profTax', 'pf', 'esic', 'canteen', 'lwf', 'contractorName', 'contractorAddress', 'principalEmployer', 'siteOffice', 'updatedAt']);
+        allow delete: if isPortalOwner(portalId) && isValidId(slipKey);
+      }
+
+      match /allowanceRules/{ruleId} {
+        allow get: if isPortalOwner(portalId) && isValidId(ruleId);
+        allow list: if isPortalOwner(portalId);
+        allow create: if isPortalOwner(portalId) && isValidId(ruleId) &&
+                         incoming().keys().hasAll(['name', 'ruleType', 'value', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['name', 'ruleType', 'value', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                         isValidAllowanceRule(incoming());
+        allow update: if isPortalOwner(portalId) && isValidId(ruleId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAllowanceRule(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'ruleType', 'value', 'sortOrder', 'updatedAt']);
+        allow delete: if isPortalOwner(portalId) && isValidId(ruleId);
+      }
+
+      match /allowanceOverrides/{overrideKey} {
+        allow get: if isPortalOwner(portalId) && isValidId(overrideKey);
+        allow list: if isPortalOwner(portalId);
+        allow create: if isPortalOwner(portalId) && isValidId(overrideKey) &&
+                         incoming().keys().hasAll(['workerId', 'ruleId', 'enabled', 'customValue', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workerId', 'ruleId', 'enabled', 'customValue', 'createdAt', 'updatedAt']) &&
+                         isValidAllowanceOverride(incoming());
+        allow update: if isPortalOwner(portalId) && isValidId(overrideKey) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidAllowanceOverride(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'customValue', 'updatedAt']);
+        allow delete: if isPortalOwner(portalId) && isValidId(overrideKey);
+      }
+
+      match /workerClaims/{claimToken} {
+        allow get: if isSignedIn() && isValidId(claimToken);
+        allow list: if isPortalOwner(portalId);
+        allow create: if isPortalOwner(portalId) && isValidId(claimToken) &&
+                         incoming().keys().hasAll(['workerId', 'workerDocId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workerId', 'workerDocId', 'createdAt', 'updatedAt']) &&
+                         isValidWorkerClaim(incoming());
+        allow update: if isPortalOwner(portalId) && isValidId(claimToken) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWorkerClaim(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['workerId', 'workerDocId', 'updatedAt']);
+        allow delete: if isPortalOwner(portalId) && isValidId(claimToken);
+      }
+
+      match /workerMembers/{memberUid} {
+        allow get: if isValidId(memberUid) && (isPortalOwner(portalId) || (isSignedIn() && request.auth.uid == memberUid));
+        allow list: if isPortalOwner(portalId);
+        allow create: if isSignedIn() && request.auth.uid == memberUid && isValidId(memberUid) &&
+                         incoming().keys().hasAll(['memberUid', 'workerId', 'workerDocId', 'claimToken', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['memberUid', 'workerId', 'workerDocId', 'claimToken', 'createdAt', 'updatedAt']) &&
+                         isValidWorkerMember(incoming()) &&
+                         exists(/databases/$(database)/documents/portals/$(portalId)/workerClaims/$(incoming().claimToken)) &&
+                         get(/databases/$(database)/documents/portals/$(portalId)/workerClaims/$(incoming().claimToken)).data.workerDocId == incoming().workerDocId &&
+                         get(/databases/$(database)/documents/portals/$(portalId)/workerClaims/$(incoming().claimToken)).data.workerId == incoming().workerId;
+        allow update: if isSignedIn() && request.auth.uid == memberUid && isValidId(memberUid) &&
+                         incoming().memberUid == existing().memberUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWorkerMember(incoming()) &&
+                         exists(/databases/$(database)/documents/portals/$(portalId)/workerClaims/$(incoming().claimToken)) &&
+                         get(/databases/$(database)/documents/portals/$(portalId)/workerClaims/$(incoming().claimToken)).data.workerDocId == incoming().workerDocId &&
+                         get(/databases/$(database)/documents/portals/$(portalId)/workerClaims/$(incoming().claimToken)).data.workerId == incoming().workerId &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['workerId', 'workerDocId', 'claimToken', 'updatedAt']);
+        allow delete: if isValidId(memberUid) && (isPortalOwner(portalId) || (isSignedIn() && request.auth.uid == memberUid));
+      }
+
+      match /workerViews/{workerDocId} {
+        allow get: if isValidId(workerDocId) && (
+          isPortalOwner(portalId) ||
+          (isPortalWorker(portalId) && get(/databases/$(database)/documents/portals/$(portalId)/workerMembers/$(request.auth.uid)).data.workerDocId == workerDocId)
+        );
+        allow list: if isPortalOwner(portalId);
+        allow create: if isPortalOwner(portalId) && isValidId(workerDocId) &&
+                         incoming().keys().hasAll(['workerId', 'name', 'passwordHash', 'dailyRate', 'otRate', 'otherAllow', 'nature', 'contractorName', 'contractorAddress', 'principalEmployer', 'siteOffice', 'attendanceItems', 'elItems', 'slipEditItems', 'allowanceRuleItems', 'allowanceOverrideItems', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['workerId', 'name', 'passwordHash', 'dailyRate', 'otRate', 'otherAllow', 'nature', 'contractorName', 'contractorAddress', 'principalEmployer', 'siteOffice', 'attendanceItems', 'elItems', 'slipEditItems', 'allowanceRuleItems', 'allowanceOverrideItems', 'createdAt', 'updatedAt']) &&
+                         isValidWorkerView(incoming());
+        allow update: if isPortalOwner(portalId) && isValidId(workerDocId) &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidWorkerView(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['workerId', 'name', 'passwordHash', 'dailyRate', 'otRate', 'otherAllow', 'nature', 'contractorName', 'contractorAddress', 'principalEmployer', 'siteOffice', 'attendanceItems', 'elItems', 'slipEditItems', 'allowanceRuleItems', 'allowanceOverrideItems', 'updatedAt']);
+        allow delete: if isPortalOwner(portalId) && isValidId(workerDocId);
+      }
+    }
+
+    // Legacy user-scoped read/delete support for migration
+    match /users/{userId} {
+      allow get, delete: if isSignedIn() && request.auth.uid == userId;
+      match /{subcol}/{docId} {
+        allow get, list, delete: if isSignedIn() && request.auth.uid == userId;
+      }
+    }
+  }
+}

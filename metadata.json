@@ -1,0 +1,6 @@
+{
+  "name": "Worker Portal",
+  "description": "Bilingual (English & Bengali) contractor workforce attendance, earned leave, wages, allowances, and statutory wage slip Android portal with Firebase Cloud Sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

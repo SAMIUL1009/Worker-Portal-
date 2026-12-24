@@ -1,0 +1,233 @@
+{
+  "entities": {
+    "PortalCodeIndex": {
+      "title": "PortalCodeIndex",
+      "description": "Maps a short shareable portal code to an Admin portal ID.",
+      "type": "object",
+      "properties": {
+        "portalId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["portalId", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "PortalProfile": {
+      "title": "PortalProfile",
+      "description": "Admin workspace settings, portal code, and contractor defaults.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "portalCode": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "active": { "type": "boolean" },
+        "adminPasswordHash": { "type": "string" },
+        "contractorName": { "type": "string" },
+        "contractorAddress": { "type": "string" },
+        "principalEmployer": { "type": "string" },
+        "siteOffice": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "portalCode", "displayName", "active", "adminPasswordHash", "contractorName", "contractorAddress", "principalEmployer", "siteOffice", "createdAt", "updatedAt"]
+    },
+    "Worker": {
+      "title": "Worker",
+      "description": "Contractor worker record with wage rates and password hash.",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string" },
+        "name": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "dailyRate": { "type": "number" },
+        "otRate": { "type": "number" },
+        "otherAllow": { "type": "number" },
+        "nature": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workerId", "name", "passwordHash", "dailyRate", "otRate", "otherAllow", "nature", "createdAt", "updatedAt"]
+    },
+    "AttendanceEntry": {
+      "title": "AttendanceEntry",
+      "description": "Daily worker attendance entry with punch times and overtime hours.",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string" },
+        "month": { "type": "string" },
+        "date": { "type": "string" },
+        "status": { "type": "string", "enum": ["P", "A", "H", "WO", "PH", "HOL", "WOP", "EL"] },
+        "inTime": { "type": "string" },
+        "outTime": { "type": "string" },
+        "otHours": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workerId", "month", "date", "status", "inTime", "outTime", "otHours", "createdAt", "updatedAt"]
+    },
+    "EarnedLeaveRecord": {
+      "title": "EarnedLeaveRecord",
+      "description": "Manual earned leave days and rate override for a worker in a month.",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string" },
+        "month": { "type": "string" },
+        "elDays": { "type": "number" },
+        "elRate": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workerId", "month", "elDays", "elRate", "createdAt", "updatedAt"]
+    },
+    "SlipEdit": {
+      "title": "SlipEdit",
+      "description": "Per-worker monthly wage slip deductions and site metadata.",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string" },
+        "month": { "type": "string" },
+        "nature": { "type": "string" },
+        "advance": { "type": "number" },
+        "profTax": { "type": "number" },
+        "pf": { "type": "number" },
+        "esic": { "type": "number" },
+        "canteen": { "type": "number" },
+        "lwf": { "type": "number" },
+        "contractorName": { "type": "string" },
+        "contractorAddress": { "type": "string" },
+        "principalEmployer": { "type": "string" },
+        "siteOffice": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workerId", "month", "nature", "advance", "profTax", "pf", "esic", "canteen", "lwf", "contractorName", "contractorAddress", "principalEmployer", "siteOffice", "createdAt", "updatedAt"]
+    },
+    "AllowanceRule": {
+      "title": "AllowanceRule",
+      "description": "Global allowance calculation rule.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ruleType": { "type": "string", "enum": ["fixed", "percent"] },
+        "value": { "type": "number" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ruleType", "value", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "AllowanceOverride": {
+      "title": "AllowanceOverride",
+      "description": "Per-worker override for a global allowance rule.",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string" },
+        "ruleId": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "customValue": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workerId", "ruleId", "enabled", "customValue", "createdAt", "updatedAt"]
+    },
+    "WorkerClaim": {
+      "title": "WorkerClaim",
+      "description": "Cryptographic claim token mapping credential hash to a worker document ID.",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string" },
+        "workerDocId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workerId", "workerDocId", "createdAt", "updatedAt"]
+    },
+    "WorkerMember": {
+      "title": "WorkerMember",
+      "description": "Authenticated worker Google UID linked to a specific worker record via a valid claimToken.",
+      "type": "object",
+      "properties": {
+        "memberUid": { "type": "string" },
+        "workerId": { "type": "string" },
+        "workerDocId": { "type": "string" },
+        "claimToken": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUid", "workerId", "workerDocId", "claimToken", "createdAt", "updatedAt"]
+    },
+    "WorkerView": {
+      "title": "WorkerView",
+      "description": "Published self-contained per-worker view containing worker rates, attendance, EL, slip edits, and allowance rules.",
+      "type": "object",
+      "properties": {
+        "workerId": { "type": "string" },
+        "name": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "dailyRate": { "type": "number" },
+        "otRate": { "type": "number" },
+        "otherAllow": { "type": "number" },
+        "nature": { "type": "string" },
+        "contractorName": { "type": "string" },
+        "contractorAddress": { "type": "string" },
+        "principalEmployer": { "type": "string" },
+        "siteOffice": { "type": "string" },
+        "attendanceItems": { "type": "array" },
+        "elItems": { "type": "array" },
+        "slipEditItems": { "type": "array" },
+        "allowanceRuleItems": { "type": "array" },
+        "allowanceOverrideItems": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["workerId", "name", "passwordHash", "dailyRate", "otRate", "otherAllow", "nature", "contractorName", "contractorAddress", "principalEmployer", "siteOffice", "attendanceItems", "elItems", "slipEditItems", "allowanceRuleItems", "allowanceOverrideItems", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/portalCodes/{portalCode}": {
+      "schema": { "$ref": "#/entities/PortalCodeIndex" },
+      "description": "Lookup index from short portal code to portalId."
+    },
+    "/portals/{portalId}": {
+      "schema": { "$ref": "#/entities/PortalProfile" },
+      "description": "Admin workspace profile and portal defaults."
+    },
+    "/portals/{portalId}/workers/{workerDocId}": {
+      "schema": { "$ref": "#/entities/Worker" },
+      "description": "Contractor workers managed by Admin."
+    },
+    "/portals/{portalId}/attendance/{entryId}": {
+      "schema": { "$ref": "#/entities/AttendanceEntry" },
+      "description": "Daily attendance records."
+    },
+    "/portals/{portalId}/elRecords/{elKey}": {
+      "schema": { "$ref": "#/entities/EarnedLeaveRecord" },
+      "description": "Earned leave records."
+    },
+    "/portals/{portalId}/slipEdits/{slipKey}": {
+      "schema": { "$ref": "#/entities/SlipEdit" },
+      "description": "Per-worker monthly wage slip deductions and nature."
+    },
+    "/portals/{portalId}/allowanceRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/AllowanceRule" },
+      "description": "Global allowance rules."
+    },
+    "/portals/{portalId}/allowanceOverrides/{overrideKey}": {
+      "schema": { "$ref": "#/entities/AllowanceOverride" },
+      "description": "Per-worker allowance overrides."
+    },
+    "/portals/{portalId}/workerClaims/{claimToken}": {
+      "schema": { "$ref": "#/entities/WorkerClaim" },
+      "description": "Secret credential claim token records."
+    },
+    "/portals/{portalId}/workerMembers/{memberUid}": {
+      "schema": { "$ref": "#/entities/WorkerMember" },
+      "description": "Verified worker Google UID membership records."
+    },
+    "/portals/{portalId}/workerViews/{workerDocId}": {
+      "schema": { "$ref": "#/entities/WorkerView" },
+      "description": "Published per-worker views readable by the linked worker."
+    }
+  }
+}
